@@ -43,8 +43,9 @@ export function rainDropsFor(w, width, height, t) {
   if (!w.storm) return [];
   const drops = [];
   const rng = mulberry32(w.rainSeed + Math.floor(t * 8));
-  for (let i = 0; i < CFG.rainDrops; i++) {
-    drops.push({ x: rng() * width, y: rng() * height, len: 14 + rng() * 18, speed: 620 + rng() * 260 });
+  const count = Math.floor(CFG.rainDrops * (w.rainMul || 1));
+  for (let i = 0; i < count; i++) {
+    drops.push({ x: rng() * width, y: rng() * height, len: 14 + rng() * 18, slant: 10 + rng() * 18, speed: 620 + rng() * 260 });
   }
   return drops;
 }

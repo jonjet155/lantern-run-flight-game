@@ -5,7 +5,7 @@
 // window.__shotReady = true once the scene has rendered.
 import { CFG } from './config.js';
 import { nightByNumber } from './missions.js';
-import { addPopup, spawnSpray, spawnEmbers } from './particles.js';
+import { addPopup, spawnSpray, spawnEmbers, spawnFirework, spawnRipple, stepParticles } from './particles.js';
 import { PX_PER_M } from './render.js';
 
 export function shotFromURL() {
@@ -37,7 +37,15 @@ export function stageShot(game, shot, t) {
     game.plane.score = 480;
     game.plane.chain = 3;
     game.plane.fuel = 61;
+    game.plane.bankDeg = -6; // a natural lean into the gale, not level flight
+    game.weather.rainMul = 1.9; // the storm at its worst: rain nearly doubled
     game.time = 2.0;
+    if (!game._stormRing) {
+      game._stormRing = true;
+      // One more ring far ahead-right, low and clear of the plane.
+      game.rings.push({ x: 5200, altitude: 110, radiusM: 32, passed: false, missed: false });
+      game.rings.sort((a, b) => a.x - b.x);
+    }
     return t > 0.5;
   }
   if (shot === 'end') {
@@ -69,11 +77,21 @@ export function stageShot(game, shot, t) {
     game.targetLabel = 'MOTH COVE';
     if (!game._endFx) {
       game._endFx = true;
-      // Spray bursts along both pontoons, embers over the dock lights —
-      // never on the fuselage, where they read as fire.
-      spawnSpray(game.particles, game.planeScreenX - 60, 646, 50);
-      spawnSpray(game.particles, game.planeScreenX + 60, 646, 50);
-      spawnEmbers(game.particles, 360, 600, 24);
+      // The celebration moment: fireworks burst over the cheering dock,
+      // embers rise off the lanterns, spray and ripples ring the pontoons.
+      dock.dockLights = 24; // every dock lamp lit for the homecoming
+      spawnFirework(game.particles, 330, 470, 42);
+      spawnFirework(game.particles, 590, 430, 42);
+      spawnFirework(game.particles, 470, 360, 42);
+      spawnEmbers(game.particles, 448, 600, 36);
+      spawnSpray(game.particles, game.planeScreenX - 60, 646, 80);
+      spawnSpray(game.particles, game.planeScreenX + 60, 646, 80);
+      spawnRipple(game.particles, game.planeScreenX - 50, 650, 8);
+      spawnRipple(game.particles, game.planeScreenX + 50, 650, 8);
+      // The landed scene never steps particles, so a fresh burst would sit
+      // as one dot: run the burst half a second forward so the sparks are
+      // already spread across the sky and the ripples already widening.
+      for (let k = 0; k < 4; k++) stepParticles(game.particles, 0.12);
     }
     return t > 0.5;
   }
@@ -89,9 +107,23 @@ export function stageShot(game, shot, t) {
   game.plane.fuel = 74;
   game.plane.bankDeg = -9;
   game.time = 2.0;
+  if (!game._coverRings) {
+    game._coverRings = true;
+    // The moment: threading the ring chain — two more rings join it at
+    // uneven heights, one low near the sea, one high near the canopy.
+    game.rings.push(
+      { x: 2260, altitude: 60, radiusM: 30, passed: false, missed: false },
+      { x: 2400, altitude: 168, radiusM: 34, passed: false, missed: false },
+    );
+    game.rings.sort((a, b) => a.x - b.x);
+  }
   if (!game._coverPopup) {
     game._coverPopup = true;
     addPopup(game.particles, 640, 250, 'CHAIN x3', '#ffc44d', 46);
+    // Embers burst off the ring just flown through, trailing behind.
+    spawnEmbers(game.particles, game.planeScreenX - 150, game.planeScreenY - 6, 26);
+    spawnEmbers(game.particles, game.planeScreenX - 210, game.planeScreenY + 14, 18);
+    addPopup(game.particles, game.planeScreenX - 40, game.planeScreenY - 120, 'RING +40', '#ffc44d', 30);
   }
   return t > 0.5;
 }
