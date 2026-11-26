@@ -122,24 +122,23 @@ export function drawHUD(ctx, W, H, s) {
     ctx.fillText('ABOVE MIST — FUEL BURNING FAST', fx + 14, H - 96 - 8 + 8);
   }
 
-  // Bank indicator: a small wings-level gauge drawn under the plane.
-  // Skipped when the plane sits on the water: the gauge would collide
-  // with the fuel panel at the bottom of the screen.
+  // Bank indicator: a wings-level gauge drawn under the plane. It sits
+  // well below the doubled-size plane so the two never touch.
   if (s.planeScreenY <= 600) {
-    const bx = s.planeScreenX, by = s.planeScreenY + 78;
+    const bx = s.planeScreenX, by = s.planeScreenY + 108;
     ctx.save();
     ctx.translate(bx, by);
     ctx.strokeStyle = 'rgba(244,241,228,0.9)';
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, 26, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 32, Math.PI, 0); ctx.stroke();
     ctx.rotate((plane.bankDeg * Math.PI) / 180);
     ctx.fillStyle = PALETTE.hudAmber;
-    ctx.fillRect(-26, -3, 52, 6);
+    ctx.fillRect(-32, -3, 64, 6);
     ctx.restore();
     ctx.fillStyle = PALETTE.hudWhite;
-    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.font = 'bold 15px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('BANK ' + Math.round(plane.bankDeg) + '°', bx, by + 46);
+    ctx.fillText('BANK ' + Math.round(plane.bankDeg) + '°', bx, by + 54);
     ctx.textAlign = 'left';
   }
 

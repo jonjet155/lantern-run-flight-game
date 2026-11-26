@@ -42,6 +42,25 @@ function drawSky(ctx, W, H, s, skipMist) {
   ctx.fillStyle = 'rgba(200,180,120,0.5)';
   ctx.beginPath(); ctx.arc(mx - 10, my - 6, 7, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(mx + 12, my + 10, 5, 0, Math.PI * 2); ctx.fill();
+  // Lantern canopy: strings of festival lanterns strung across the
+  // mid-sky, so the band between the HUD and the mist line is never empty.
+  for (const baseY of [178, 296]) {
+    ctx.strokeStyle = 'rgba(60,44,20,0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 16) {
+      const y = baseY + Math.sin((x / W) * Math.PI * 2.2) * 14 + Math.sin(x * 0.01) * 4;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    for (let x = 24; x < W; x += 52) {
+      const y = baseY + Math.sin((x / W) * Math.PI * 2.2) * 14 + Math.sin(x * 0.01) * 4;
+      ctx.fillStyle = 'rgba(255,181,46,0.18)';
+      ctx.beginPath(); ctx.arc(x, y + 8, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ((x / 52) % 2 === 0) ? 'rgba(255,181,46,0.95)' : 'rgba(255,122,46,0.95)';
+      ctx.beginPath(); ctx.arc(x, y + 8, 5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   // Mist band: the line between lantern light and the cold high air.
   if (!skipMist) {
     const mistY = altToScreenY(260);
@@ -52,10 +71,10 @@ function drawSky(ctx, W, H, s, skipMist) {
     ctx.beginPath(); ctx.moveTo(0, mistY); ctx.lineTo(W, mistY); ctx.stroke();
     ctx.setLineDash([]);
     // Dark backing so no star reads as punctuation inside the label.
-    ctx.fillStyle = 'rgba(4,10,24,0.65)';
-    ctx.fillRect(16, mistY - 56, 470, 26);
-    ctx.fillStyle = 'rgba(200,220,255,0.85)';
-    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(4,10,24,0.88)';
+    ctx.fillRect(16, mistY - 58, 560, 28);
+    ctx.fillStyle = 'rgba(235,244,255,1)';
+    ctx.font = 'bold 15px system-ui, sans-serif';
     ctx.fillText('MIST LINE 260 M — LANTERN LIGHT ENDS HERE', 24, mistY - 34);
   }
 }
@@ -95,16 +114,16 @@ function drawIsle(ctx, s, isle) {
   ctx.quadraticCurveTo(x + w * 0.5, peakY + 30, x + w, SEA_Y);
   ctx.closePath(); ctx.fill();
   // Warm windows / dock lights.
-  const glow = ctx.createRadialGradient(x, SEA_Y - 26, 4, x, SEA_Y - 26, 90);
-  glow.addColorStop(0, 'rgba(255,181,46,0.55)');
+  const glow = ctx.createRadialGradient(x, SEA_Y - 26, 4, x, SEA_Y - 26, 110);
+  glow.addColorStop(0, 'rgba(255,181,46,0.7)');
   glow.addColorStop(1, 'rgba(255,181,46,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(x - 90, SEA_Y - 116, 180, 180);
+  ctx.fillRect(x - 110, SEA_Y - 136, 220, 220);
   for (let i = 0; i < isle.dockLights; i++) {
     const lx = x - w * 0.45 + (i / Math.max(1, isle.dockLights - 1)) * w * 0.9;
     const ly = SEA_Y - 8 - ((i * 37) % 46);
     ctx.fillStyle = i % 3 === 0 ? PALETTE.lanternWarm : PALETTE.lanternGold;
-    ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill();
   }
   // Lighthouse on the end isles.
   if (isle.lighthouse) {
@@ -130,12 +149,12 @@ function drawIsle(ctx, s, isle) {
   const rx = worldToScreenX(s.camX, isle.runwayX);
   const rw = isle.runwayLengthM * PX_PER_M;
   if (rx + rw > 0 && rx < 1280) {
-    ctx.fillStyle = 'rgba(127,227,255,0.30)';
-    ctx.fillRect(rx, SEA_Y + 2, rw, 10);
+    ctx.fillStyle = 'rgba(127,227,255,0.45)';
+    ctx.fillRect(rx, SEA_Y + 2, rw, 14);
     ctx.fillStyle = PALETTE.runwayGlow;
     for (let i = 0; i <= 6; i++) {
       ctx.beginPath();
-      ctx.arc(rx + (i / 6) * rw, SEA_Y + 7, 3, 0, Math.PI * 2);
+      ctx.arc(rx + (i / 6) * rw, SEA_Y + 9, 4, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -177,6 +196,9 @@ function drawPlane(ctx, s) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate((plane.bankDeg * Math.PI) / 180);
+  // The plane is the hero of every screenshot: draw it twice life-size
+  // so it fills ~20% of the frame height instead of ~8%.
+  ctx.scale(2, 2);
   // Boost speed lines.
   if (plane.boostSeconds > 0) {
     ctx.strokeStyle = 'rgba(255,217,122,0.7)';
@@ -281,6 +303,29 @@ function drawRain(ctx, W, H, s) {
   }
 }
 
+function drawLandingBanner(ctx, W, l) {
+  // Compact banner across the top: the scene stays bright and the plane,
+  // spray and dock stay visible. No full-screen dim.
+  const bw = 880, bh = 104, bx = (W - bw) / 2, by = 92;
+  ctx.fillStyle = PALETTE.hudBack;
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill();
+  ctx.strokeStyle = PALETTE.lanternGold;
+  ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.lanternGold;
+  ctx.font = 'bold 38px system-ui, sans-serif';
+  ctx.fillText((l.perfect ? 'PERFECT LANDING  +' : 'LANDED  +') + l.total, W / 2, by + 48);
+  ctx.fillStyle = PALETTE.hudWhite;
+  ctx.font = 'bold 17px system-ui, sans-serif';
+  ctx.fillText('accuracy ' + l.accuracy + '/50 · time ' + l.time + '/20 · angle ' + l.angle + '/20 · centreline ' + l.centreline + '/10', W / 2, by + 80);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.hudCyan;
+  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(l.cargoNote + '  —  PRESS ENTER FOR THE NEXT LEG', W / 2, by + bh + 28);
+  ctx.textAlign = 'left';
+}
+
 function drawOverlayPanel(ctx, W, H, lines, accent) {
   ctx.fillStyle = 'rgba(3,8,20,0.72)';
   ctx.fillRect(0, 0, W, H);
@@ -310,11 +355,14 @@ export function drawMapScreen(ctx, W, H, s) {
   ctx.fillText('LANTERN RUN', W / 2, 78);
   ctx.fillStyle = PALETTE.hudWhite;
   ctx.font = 'bold 19px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(3,8,20,0.75)';
+  ctx.fillRect(90, 86, 1100, 32);
+  ctx.fillStyle = PALETTE.hudWhite;
   ctx.fillText('NIGHT COURIER OF THE EMBER ISLES  —  7 NIGHTS · 6 ROUTES · 8 CARGO · 12 UPGRADES', W / 2, 110);
   ctx.textAlign = 'left';
   // Map: six isles in a chain, routes between them.
-  const mapY = 300;
-  const pts = ISLE_NAMES.map((n, i) => ({ x: 130 + i * 200, y: mapY + Math.sin(i * 1.3) * 70, name: n }));
+  const mapY = 320;
+  const pts = ISLE_NAMES.map((n, i) => ({ x: 120 + i * 208, y: mapY + Math.sin(i * 1.3) * 92, name: n }));
   ctx.strokeStyle = 'rgba(255,181,46,0.6)';
   ctx.lineWidth = 3;
   ctx.setLineDash([12, 8]);
@@ -323,51 +371,51 @@ export function drawMapScreen(ctx, W, H, s) {
   ctx.stroke();
   ctx.setLineDash([]);
   pts.forEach((p, i) => {
-    const glow = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 46);
+    const glow = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 52);
     glow.addColorStop(0, 'rgba(255,181,46,0.5)');
     glow.addColorStop(1, 'rgba(255,181,46,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(p.x - 46, p.y - 46, 92, 92);
+    ctx.fillRect(p.x - 52, p.y - 52, 104, 104);
     ctx.fillStyle = PALETTE.lanternGold;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#1a1206';
-    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.font = 'bold 14px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(String(i + 1), p.x, p.y + 5);
     ctx.fillStyle = PALETTE.hudWhite;
-    ctx.font = 'bold 14px system-ui, sans-serif';
-    ctx.fillText(p.name.toUpperCase(), p.x, p.y + 34);
+    ctx.font = 'bold 15px system-ui, sans-serif';
+    ctx.fillText(p.name.toUpperCase(), p.x, p.y + 38);
     ctx.textAlign = 'left';
   });
   // Night list (left) + planes (right).
   ctx.fillStyle = PALETTE.hudBack;
-  ctx.beginPath(); ctx.roundRect(60, 470, 560, 270, 12); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(60, 458, 560, 284, 12); ctx.fill();
   ctx.fillStyle = PALETTE.hudAmber;
   ctx.font = 'bold 17px system-ui, sans-serif';
-  ctx.fillText('THE SEVEN NIGHTS', 80, 500);
+  ctx.fillText('THE SEVEN NIGHTS', 80, 488);
   ctx.fillStyle = PALETTE.hudWhite;
   ctx.font = '15px system-ui, sans-serif';
   const nights = ['1  First Light — letters to all 6 isles', '2  Glass Run — fragile lanterns', '3  Storm Night ★ — medicine in the gale', '4  Cake Dash — timed, before midnight', '5  Ember Gale ★ — firework shells', '6  Star Maps — the high road', '7  Grand Finale ★ — every isle, one storm'];
-  nights.forEach((n, i) => ctx.fillText(n, 80, 530 + i * 28));
+  nights.forEach((n, i) => ctx.fillText(n, 80, 518 + i * 28));
   ctx.fillStyle = PALETTE.hudBack;
-  ctx.beginPath(); ctx.roundRect(660, 470, 560, 270, 12); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(660, 458, 560, 284, 12); ctx.fill();
   ctx.fillStyle = PALETTE.hudAmber;
   ctx.font = 'bold 17px system-ui, sans-serif';
-  ctx.fillText('THREE PLANES  ·  TWELVE UPGRADES', 680, 500);
+  ctx.fillText('THREE PLANES  ·  TWELVE UPGRADES', 680, 488);
   ctx.fillStyle = PALETTE.hudWhite;
   ctx.font = '15px system-ui, sans-serif';
-  PLANES.forEach((p, i) => ctx.fillText('✈  ' + p.name + ' — ' + p.role + ' (' + p.speed + ' kt)', 680, 530 + i * 28));
+  PLANES.forEach((p, i) => ctx.fillText('✈  ' + p.name + ' — ' + p.role + ' (' + p.speed + ' kt)', 680, 518 + i * 28));
   const ups = UPGRADES.slice(0, 3).map((u) => u.name).join(' · ');
   const ups2 = UPGRADES.slice(3, 6).map((u) => u.name).join(' · ') + ' · +6 more';
-  ctx.fillText('Upgrades: ' + ups, 680, 632);
-  ctx.fillText(ups2, 680, 656);
+  ctx.fillText('Upgrades: ' + ups, 680, 620);
+  ctx.fillText(ups2, 680, 644);
   ctx.fillStyle = PALETTE.hudCyan;
   ctx.font = 'bold 16px system-ui, sans-serif';
-  ctx.fillText('★ = STORM NIGHT (boss-equivalent)', 680, 672);
+  ctx.fillText('★ = STORM NIGHT (boss-equivalent)', 680, 660);
   ctx.fillStyle = PALETTE.lanternGold;
   ctx.font = 'bold 22px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('PRESS ENTER TO FLY  —  ARROWS / WASD TO STEER  —  SPACE TO FLARE', W / 2, 778);
+  ctx.fillText('PRESS ENTER TO FLY  —  ARROWS / WASD TO STEER  —  SPACE TO FLARE', W / 2, 770);
   ctx.textAlign = 'left';
 }
 
@@ -376,13 +424,23 @@ export function drawScene(ctx, W, H, s) {
   drawSky(ctx, W, H, s);
   for (const isle of s.world.isles) drawIsle(ctx, s, isle);
   drawSea(ctx, W, H, s);
-  // Re-draw the near isles' runway glow above the sea.
+  // Re-draw the near isles' runway glow above the sea, bright enough to
+  // read as a lit strip leading toward the dock.
   for (const isle of s.world.isles) {
     const rx = worldToScreenX(s.camX, isle.runwayX);
     const rw = isle.runwayLengthM * PX_PER_M;
     if (rx + rw > 0 && rx < 1280) {
-      ctx.fillStyle = 'rgba(127,227,255,0.22)';
-      ctx.fillRect(rx, SEA_Y + 2, rw, 10);
+      const rg = ctx.createLinearGradient(0, SEA_Y, 0, SEA_Y + 18);
+      rg.addColorStop(0, 'rgba(127,227,255,0.55)');
+      rg.addColorStop(1, 'rgba(127,227,255,0.05)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(rx, SEA_Y + 2, rw, 16);
+      ctx.fillStyle = PALETTE.runwayGlow;
+      for (let i = 0; i <= 8; i++) {
+        ctx.beginPath();
+        ctx.arc(rx + (i / 8) * rw, SEA_Y + 9, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
   drawRings(ctx, s);
@@ -392,13 +450,7 @@ export function drawScene(ctx, W, H, s) {
   drawHUD(ctx, W, H, s);
 
   if (s.state === 'landed' && s.landing) {
-    const l = s.landing;
-    drawOverlayPanel(ctx, W, H, [
-      { text: l.perfect ? 'PERFECT LANDING' : 'LANDED', big: true, color: PALETTE.lanternGold },
-      { text: '+' + l.total + '  —  accuracy ' + l.accuracy + '/50 · time ' + l.time + '/20 · angle ' + l.angle + '/20 · centreline ' + l.centreline + '/10' },
-      { text: l.cargoNote },
-      { text: 'PRESS ENTER FOR THE NEXT LEG', color: PALETTE.hudCyan },
-    ], PALETTE.lanternGold);
+    drawLandingBanner(ctx, W, s.landing);
   }
   if (s.state === 'crashed') {
     drawOverlayPanel(ctx, W, H, [

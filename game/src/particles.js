@@ -8,7 +8,7 @@ export function makeParticles() {
 export function spawnSpray(p, x, y, n) {
   for (let i = 0; i < n; i++) {
     p.list.push({
-      x: x + (Math.random() - 0.5) * 60, y,
+      x: x + (Math.random() - 0.5) * 60, y: y + (Math.random() - 0.5) * 24,
       vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 180,
       life: 0.7, maxLife: 0.7, size: 2 + Math.random() * 4,
       color: '#cfeeff', kind: 'spray',

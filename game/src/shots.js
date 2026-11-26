@@ -6,6 +6,7 @@
 import { CFG } from './config.js';
 import { nightByNumber } from './missions.js';
 import { addPopup, spawnSpray, spawnEmbers } from './particles.js';
+import { PX_PER_M } from './render.js';
 
 export function shotFromURL() {
   const q = new URLSearchParams(window.location.search);
@@ -25,8 +26,12 @@ export function stageShot(game, shot, t) {
     game.weather.storm = true;
     game.weather.lightning = 0.85;
     game.state = 'play';
-    game.plane.x = 2900;
-    game.plane.altitude = 120;
+    // Seeded world: rings sit at x 3350 (alt 118) and 4142 (alt 126).
+    // Park the plane at x 4300 / alt 240 so it stands against open sky:
+    // the 4142 ring falls below the plane's nose, the next rings ahead
+    // and below it, and the Bell Strand dock lights read at bottom right.
+    game.plane.x = 4300;
+    game.plane.altitude = 240;
     game.plane.speedKn = 132;
     game.plane.throttle = 78;
     game.plane.score = 480;
@@ -41,7 +46,8 @@ export function stageShot(game, shot, t) {
     const dock = game.world.isles[2];
     game.plane.x = dock.runwayX + 40;
     game.plane.altitude = 2;
-    game.planeScreenY = 638; // on the water: hides the bank gauge (it would hit the fuel panel)
+    game.planeScreenY = 632; // pontoons dip into the water, clear of the fuel panel
+    game.plane.bankDeg = 0;
     game.plane.speedKn = 58;
     game.plane.score = 250;
     game.landing = {
@@ -49,14 +55,25 @@ export function stageShot(game, shot, t) {
       perfect: true, cargoNote: 'Glass lanterns delivered unbroken. The dock cheers.',
     };
     game.time = 2.0;
-    // The landed overlay already says PERFECT LANDING: no second popup
-    // on top of it. Keep the spray and embers, fix the stale objective.
+    // Camera that matches the plane's screen spot, so the dock isle and
+    // its runway sit under the plane instead of off-screen.
+    game.camX = game.plane.x - game.planeScreenX / PX_PER_M;
+    // Rings already flown through on the approach read as passed, so none
+    // hides behind the plane; the next rings stay ahead, to the right.
+    for (const ring of game.rings) {
+      if (ring.x < game.plane.x) ring.passed = true;
+    }
+    // Docked: no target arrow over the landing banner.
+    game.targetAngle = null;
     game.objectiveText = 'ISLE 3/6 — DOCKED';
     game.targetLabel = 'MOTH COVE';
     if (!game._endFx) {
       game._endFx = true;
-      spawnSpray(game.particles, game.planeScreenX, 644, 60);
-      spawnEmbers(game.particles, game.planeScreenX, game.planeScreenY, 24);
+      // Spray bursts along both pontoons, embers over the dock lights —
+      // never on the fuselage, where they read as fire.
+      spawnSpray(game.particles, game.planeScreenX - 60, 646, 50);
+      spawnSpray(game.particles, game.planeScreenX + 60, 646, 50);
+      spawnEmbers(game.particles, 360, 600, 24);
     }
     return t > 0.5;
   }
